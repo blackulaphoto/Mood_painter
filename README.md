@@ -235,3 +235,5 @@ npm run build
 ---
 
 **Enjoy painting with sound!** 🎨🎵
+
+Primary branch: main
