@@ -1,0 +1,128 @@
+/* Minimal, glass-like piano keys */
+.piano-key {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.key-labels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.key-label {
+  font-weight: 500;
+}
+
+.keyboard-hint-label {
+  font-size: 9px;
+  opacity: 0.5;
+  font-weight: 300;
+  letter-spacing: 0.5px;
+}
+
+/* White keys - frosted glass */
+.white-key {
+  width: 50px;
+  height: 200px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0 0 6px 6px;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 1;
+}
+
+/* Black keys - darker glass */
+.black-key {
+  width: 32px;
+  height: 120px;
+  background: rgba(20, 20, 30, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0 0 4px 4px;
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 2;
+  position: absolute;
+  margin-left: -16px;
+}
+
+.white-key .key-label {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.black-key .key-label {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.piano-key:hover {
+  filter: brightness(1.2);
+  transform: translateY(-2px);
+}
+
+.piano-key:active,
+.piano-key.pressed {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.white-key.pressed {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.black-key.pressed {
+  background: rgba(30, 30, 40, 0.9);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Key with color overlay */
+.piano-key[data-has-color="true"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--key-color);
+  opacity: 0.3;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+  .white-key {
+    width: 40px;
+    height: 150px;
+    font-size: 9px;
+  }
+
+  .black-key {
+    width: 26px;
+    height: 90px;
+    margin-left: -13px;
+  }
+
+  .keyboard-hint-label {
+    font-size: 8px;
+  }
+}

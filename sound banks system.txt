@@ -1,0 +1,334 @@
+
+
+---
+
+## 1. Sound Bank Taxonomy (clean + intentional)
+
+We separate **instrument family** from **implementation**.
+
+```js
+const SOUND_BANKS = {
+  SYNTH: "synth",
+  PIANO: "piano",
+  STRINGS: "strings",
+  PAD: "pad",
+  BASS: "bass",
+  PLUCK: "pluck",
+  AMBIENT: "ambient",
+  PERCUSSIVE: "percussive",
+  VOICE: "voice",
+};
+```
+
+Each bank shares the same interface so the visual system never cares *what* is playing.
+
+---
+
+## 2. Unified Sound Bank Interface (critical)
+
+Every sound bank **must** implement this contract:
+
+```ts
+interface SoundBank {
+  id: string;
+  name: string;
+
+  init(audioContext: AudioContext): Promise<void>;
+  playNote(
+    note: number,        // MIDI note number
+    velocity: number,    // 0–1
+    time?: number        // AudioContext time
+  ): void;
+
+  stopNote(
+    note: number,
+    time?: number
+  ): void;
+
+  setParam(
+    param: string,
+    value: number
+  ): void;
+
+  dispose(): void;
+}
+```
+
+This lets you:
+
+* swap banks live
+* save palettes independent of instrument
+* reuse the same visualization logic
+
+---
+
+## 3. Concrete Sound Bank Implementations
+
+### A. Synth Bank (Web Audio Oscillator-Based)
+
+```js
+export class SynthBank {
+  id = "synth";
+  name = "Analog Synth";
+
+  constructor() {
+    this.oscillators = new Map();
+  }
+
+  async init(ctx) {
+    this.ctx = ctx;
+    this.output = ctx.createGain();
+    this.output.gain.value = 0.8;
+    this.output.connect(ctx.destination);
+  }
+
+  playNote(note, velocity, time = this.ctx.currentTime) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
+
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(velocity, time + 0.02);
+
+    osc.connect(gain);
+    gain.connect(this.output);
+
+    osc.start(time);
+
+    this.oscillators.set(note, { osc, gain });
+  }
+
+  stopNote(note, time = this.ctx.currentTime) {
+    const node = this.oscillators.get(note);
+    if (!node) return;
+
+    node.gain.gain.linearRampToValueAtTime(0, time + 0.05);
+    node.osc.stop(time + 0.06);
+    this.oscillators.delete(note);
+  }
+
+  setParam(param, value) {
+    if (param === "volume") {
+      this.output.gain.value = value;
+    }
+  }
+
+  dispose() {
+    this.output.disconnect();
+    this.oscillators.clear();
+  }
+}
+```
+
+---
+
+### B. Piano Bank (Sample-Based)
+
+Uses soundfonts or raw samples.
+
+```js
+export class PianoBank {
+  id = "piano";
+  name = "Grand Piano";
+
+  async init(ctx) {
+    this.ctx = ctx;
+    this.buffers = {};
+    this.output = ctx.createGain();
+    this.output.connect(ctx.destination);
+
+    const notes = ["C4", "E4", "G4"];
+    for (const note of notes) {
+      const res = await fetch(`/samples/piano/${note}.wav`);
+      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+      this.buffers[note] = buf;
+    }
+  }
+
+  playNote(note, velocity) {
+    const name = midiToNoteName(note);
+    const buffer = this.buffers[name];
+    if (!buffer) return;
+
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+
+    gain.gain.value = velocity;
+    src.buffer = buffer;
+
+    src.connect(gain);
+    gain.connect(this.output);
+    src.start();
+
+    this.current = src;
+  }
+
+  stopNote() {
+    if (this.current) this.current.stop();
+  }
+
+  setParam(param, value) {
+    if (param === "volume") this.output.gain.value = value;
+  }
+
+  dispose() {
+    this.output.disconnect();
+  }
+}
+```
+
+---
+
+### C. Strings Bank (Layered Oscillators + Slow Attack)
+
+```js
+export class StringsBank {
+  id = "strings";
+  name = "Warm Strings";
+
+  async init(ctx) {
+    this.ctx = ctx;
+    this.voices = new Map();
+    this.output = ctx.createGain();
+    this.output.gain.value = 0.6;
+    this.output.connect(ctx.destination);
+  }
+
+  playNote(note, velocity, time = this.ctx.currentTime) {
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    const freq = 440 * Math.pow(2, (note - 69) / 12);
+
+    osc1.frequency.value = freq;
+    osc2.frequency.value = freq * 1.005;
+
+    osc1.type = "sine";
+    osc2.type = "sine";
+
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(velocity * 0.8, time + 0.6);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.output);
+
+    osc1.start(time);
+    osc2.start(time);
+
+    this.voices.set(note, { osc1, osc2, gain });
+  }
+
+  stopNote(note, time = this.ctx.currentTime) {
+    const v = this.voices.get(note);
+    if (!v) return;
+
+    v.gain.gain.linearRampToValueAtTime(0, time + 0.8);
+    v.osc1.stop(time + 0.9);
+    v.osc2.stop(time + 0.9);
+    this.voices.delete(note);
+  }
+
+  dispose() {
+    this.output.disconnect();
+    this.voices.clear();
+  }
+}
+```
+
+---
+
+### D. Ambient / Pad Bank (for color exploration)
+
+```js
+export class PadBank {
+  id = "pad";
+  name = "Ethereal Pad";
+
+  async init(ctx) {
+    this.ctx = ctx;
+    this.output = ctx.createGain();
+    this.output.gain.value = 0.4;
+    this.output.connect(ctx.destination);
+  }
+
+  playNote(note, velocity) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
+
+    filter.type = "lowpass";
+    filter.frequency.value = 1200;
+
+    gain.gain.linearRampToValueAtTime(velocity, this.ctx.currentTime + 1.5);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.output);
+
+    osc.start();
+    this.current = osc;
+  }
+
+  stopNote() {
+    this.output.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 2);
+  }
+
+  dispose() {
+    this.output.disconnect();
+  }
+}
+```
+
+---
+
+## 4. Sound Bank Manager (hot swap without breaking visuals)
+
+```js
+export class SoundBankManager {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.current = null;
+  }
+
+  async load(bank) {
+    if (this.current) this.current.dispose();
+    await bank.init(this.ctx);
+    this.current = bank;
+  }
+
+  play(note, velocity) {
+    this.current?.playNote(note, velocity);
+  }
+
+  stop(note) {
+    this.current?.stopNote(note);
+  }
+}
+```
+
+---
+
+## 5. Why This Architecture Works
+
+* 🎛 Instruments are **plug-ins**, not hardcoded
+* 🎨 Visualization stays instrument-agnostic
+* 💾 Saved palettes remain valid forever
+* 🚀 You can add:
+
+  * MIDI
+  * SoundFonts
+  * Granular synthesis
+  * AI-generated timbres
+  * User-made banks
+
+without touching the UI or color system.
+
+---
+

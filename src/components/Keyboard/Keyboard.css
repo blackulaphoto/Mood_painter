@@ -1,0 +1,65 @@
+/* Minimal atmospheric keyboard */
+.keyboard-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+}
+
+.keyboard {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.5));
+}
+
+.white-keys {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+}
+
+.black-keys {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: row;
+  pointer-events: none;
+}
+
+.black-keys > * {
+  pointer-events: all;
+}
+
+/* Position black keys between white keys */
+.black-key:nth-child(1) { left: 35px; }
+.black-key:nth-child(2) { left: 85px; }
+.black-key:nth-child(3) { left: 160px; }
+.black-key:nth-child(4) { left: 210px; }
+.black-key:nth-child(5) { left: 260px; }
+.black-key:nth-child(6) { left: 385px; }
+.black-key:nth-child(7) { left: 435px; }
+.black-key:nth-child(8) { left: 510px; }
+.black-key:nth-child(9) { left: 560px; }
+.black-key:nth-child(10) { left: 610px; }
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+  .keyboard-container {
+    padding: 0;
+  }
+
+  .black-key:nth-child(1) { left: 28px; }
+  .black-key:nth-child(2) { left: 68px; }
+  .black-key:nth-child(3) { left: 128px; }
+  .black-key:nth-child(4) { left: 168px; }
+  .black-key:nth-child(5) { left: 208px; }
+  .black-key:nth-child(6) { left: 308px; }
+  .black-key:nth-child(7) { left: 348px; }
+  .black-key:nth-child(8) { left: 408px; }
+  .black-key:nth-child(9) { left: 448px; }
+  .black-key:nth-child(10) { left: 488px; }
+}

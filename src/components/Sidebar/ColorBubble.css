@@ -1,0 +1,80 @@
+/* Ethereal color bubbles */
+.color-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.bubble-circle {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(255, 255, 255, 0.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  position: relative;
+  overflow: hidden;
+}
+
+.bubble-circle::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 50%;
+  height: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bubble-circle:hover {
+  transform: scale(1.1);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.5),
+    inset 0 2px 6px rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.bubble-label {
+  font-weight: 500;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.5),
+    0 0 8px rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 0.5px;
+}
+
+/* Size variants */
+.color-bubble.small .bubble-circle {
+  width: 36px;
+  height: 36px;
+}
+
+.color-bubble.small .bubble-label {
+  font-size: 10px;
+}
+
+.color-bubble.medium .bubble-circle {
+  width: 50px;
+  height: 50px;
+}
+
+.color-bubble.medium .bubble-label {
+  font-size: 11px;
+}
+
+.color-bubble.large .bubble-circle {
+  width: 70px;
+  height: 70px;
+}
+
+.color-bubble.large .bubble-label {
+  font-size: 13px;
+}
